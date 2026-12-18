@@ -1,6 +1,6 @@
 """Build the Russian text: python tools/build.py
 
-Every file of source/eng is the skeleton: its entry numbers, its dialogue logic and every byte outside the
+Every file of the skeleton (source/game, the text the installed game reads; without it source/eng) is kept: its entry numbers, its dialogue logic and every byte outside the
 text fields stay the patch's. A text field gets, in this order of trust:
 
   1. overrides/      translation written by hand (JSON: {"number": "text"} or {"number": ["male", "female"]})
@@ -55,7 +55,7 @@ def encode(s, where):
 
 
 def main():
-    eng_files, rus_files = P.files(P.ENG), P.by_match(P.RUS)
+    eng_files, rus_files = P.files(P.skeleton()), P.by_match(P.RUS)
     van_files = P.by_match(P.VANILLA) if os.path.isdir(P.VANILLA) else None
     total = collections.Counter()
     per_file, todo, review = {}, {}, {}

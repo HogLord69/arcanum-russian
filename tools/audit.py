@@ -16,7 +16,7 @@ def main():
     want = re.compile(args[0], re.I) if args else None
     built = P.files(P.OUT)
     tot = collections.Counter(); left = collections.Counter()
-    for key, path in sorted(P.files(P.ENG).items()):
+    for key, path in sorted(P.files(P.skeleton()).items()):
         if want and not want.search(key):
             continue
         dlg = key.endswith('.dlg'); kind = 'dialogue' if dlg else 'messages'

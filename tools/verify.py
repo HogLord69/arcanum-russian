@@ -12,7 +12,7 @@ import arctext as T, paths as P
 def main():
     bad, n, entries_n = [], 0, 0
     built = P.files(P.OUT)
-    for key, path in sorted(P.files(P.ENG).items()):
+    for key, path in sorted(P.files(P.skeleton()).items()):
         dlg = key.endswith('.dlg')
         if key not in built:
             bad.append((key, 'not built')); continue

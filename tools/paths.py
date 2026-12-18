@@ -5,10 +5,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENG = os.path.join(ROOT, 'source', 'eng')          # English text of the game with the Unofficial Patch 2.0.2
 RUS = os.path.join(ROOT, 'source', 'rus')          # the Russian translation taken as a source (another version's)
 VANILLA = os.path.join(ROOT, 'source', 'vanilla')  # English text of the game before the patch (tools/vanilla.py)
+GAME = os.path.join(ROOT, 'source', 'game')        # the English text the installed, patched game reads (tools/vanilla.py --installed)
 OVERRIDES = os.path.join(ROOT, 'overrides')        # translation written by hand, UTF-8 JSON
 OUT = os.path.join(ROOT, 'build', 'rus')           # the built Russian files, laid out as source/eng is
 REPORT = os.path.join(ROOT, 'build', 'report')
 FOLDERS = ('data/dlg', 'data/mes', 'modules/mes')
+
+
+def skeleton():
+    """The English files the build is laid on: what the installed game reads, where that has been read
+    (the owner's choice of the patch's optional parts changes some files), else the plain patch's set."""
+    return GAME if os.path.isdir(GAME) else ENG
 
 
 def files(root):
