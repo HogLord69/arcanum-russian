@@ -101,13 +101,71 @@ def kind(e, dlg):
     return ('npc' if e.npc else 'pc') if dlg else 'mes'
 
 
+class Rus:
+    """A Russian line of the Multiverse Edition: `m` the entry, `f` its twin said by a woman where the
+    Russian files split a reply by the player's sex (else None), `sure` whether the two files' logic put
+    it beside its English (else only the number did)."""
+    __slots__ = ('m', 'f', 'sure')
+
+    def __init__(self, m, f=None, sure=True):
+        self.m, self.f, self.sure = m, f, sure
+
+    text = property(lambda self: self.m.text)
+    fields = property(lambda self: self.m.fields)
+    num = property(lambda self: self.m.num)
+    npc = property(lambda self: self.m.npc)
+
+
+def units(entries):
+    """Entries in file order, a reply for a man and the same reply for a woman after it taken as one:
+    [(logic signature, [entries])]. The Russian files split many replies so, for Russian grammar, giving
+    the second a number of its own and moving later replies up; their English files do not."""
+    out = []
+    for e in entries:
+        sig = (e.npc, T.norm_logic(e.fields[2:6]))
+        if (out and not e.npc and e.fields[1].strip() == b'0' and len(out[-1][1]) == 1
+                and out[-1][0] == sig and out[-1][1][0].fields[1].strip() == b'1'):
+            out[-1][1].append(e)
+        else:
+            out.append((sig, [e]))
+    return out
+
+
+def align(eng, rus):
+    """English number -> Rus. The two files of a dialogue are laid side by side by their logic (who
+    speaks, the test, where it leads, what it does), not by their numbers, which the Russian files
+    changed where they split replies. What logic does not place is paired by number, and marked unsure."""
+    import difflib
+    ue, ur = units(eng), units(rus)
+    sm = difflib.SequenceMatcher(None, [u[0] for u in ue], [u[0] for u in ur], autojunk=False)
+    out, used = {}, set()
+    for a, b, size in sm.get_matching_blocks():
+        for k in range(size):
+            xs, ys = ue[a + k][1], ur[b + k][1]
+            used.update(id(y) for y in ys)
+            if len(xs) == len(ys):
+                for x, y in zip(xs, ys):
+                    out[x.num] = Rus(y)
+            elif len(xs) == 1:
+                out[xs[0].num] = Rus(ys[0], ys[1])
+            else:  # English for each sex, one Russian
+                for x in xs:
+                    out[x.num] = Rus(ys[0])
+    by_num = {y.num: y for y in rus}
+    for x in eng:
+        y = by_num.get(x.num)
+        if x.num not in out and y is not None and id(y) not in used and y.npc == x.npc:
+            out[x.num] = Rus(y, sure=False)
+    return out
+
+
 class Source:
-    """The Multiverse Edition's two languages: for a file, number -> (English entry, Russian entry); and
-    for an English text, the Russian entries it has, in a file and anywhere."""
+    """The Multiverse Edition's two languages: for a file, English number -> (English entry, Rus or
+    None); and for an English text, the Russian lines it has, in a file and anywhere."""
 
     def __init__(self):
-        self.files = {}      # match key -> {num: (eng entry, rus entry or None)}
-        self.in_file = {}    # match key -> {(kind, squashed English): [rus entries]}
+        self.files = {}      # match key -> {num: (eng entry, Rus or None)}
+        self.in_file = {}    # match key -> {(kind, squashed English): [Rus]}
         self.anywhere = collections.defaultdict(list)
         self.loose_file = {}  # the same two, by the English without capitals and punctuation
         self.loose_any = collections.defaultdict(list)
@@ -115,16 +173,21 @@ class Source:
         eng, rus = P.by_match(P.AME_ENG), P.by_match(P.AME_RUS)
         for mk in eng:
             dlg = '/dlg/' in mk
-            e = T.index(T.parse(open(eng[mk], 'rb').read(), dlg)[0])
-            r = T.index(T.parse(open(rus[mk], 'rb').read(), dlg)[0]) if mk in rus else {}
-            self.kept[mk] = {squash(y.text) for y in r.values() if T.wordy(y.text) and not T.CYR.search(y.text)}
+            el = T.parse(open(eng[mk], 'rb').read(), dlg)[0]
+            rl = T.parse(open(rus[mk], 'rb').read(), dlg)[0] if mk in rus else []
+            self.kept[mk] = {squash(y.text) for y in rl if T.wordy(y.text) and not T.CYR.search(y.text)}
+            if dlg:
+                side = align(el, rl)
+            else:
+                ri = T.index(rl)
+                side = {x.num: Rus(ri[x.num]) for x in el if x.num in ri}
             pairs, local, lloc = {}, collections.defaultdict(list), collections.defaultdict(list)
-            for n, x in e.items():
-                y = r.get(n)
-                if y is not None and (not T.CYR.search(y.text) or (dlg and y.npc != x.npc)):
+            for x in el:
+                y = side.get(x.num)
+                if y is not None and not T.CYR.search(y.text):
                     y = None
-                pairs[n] = (x, y)
-                if y is not None and T.wordy(x.text):
+                pairs[x.num] = (x, y)
+                if y is not None and y.sure and T.wordy(x.text):
                     k = (kind(x, dlg), squash(x.text))
                     local[k].append(y); self.anywhere[k].append(y)
                     kl = (k[0], loose(x.text))
@@ -136,14 +199,14 @@ class Source:
         """The entry, if all of them say the same Russian (to a man, and to a woman where that is asked)."""
         if not entries:
             return None
-        key = lambda y: (squash(y.text), squash(y.fields[1]) if female else b'')
+        key = lambda y: (squash(y.text), squash(y.fields[1]) if female else b'', squash(y.f.text) if y.f else b'')
         return entries[0] if len({key(y) for y in entries}) == 1 else None
 
     @staticmethod
     def commonest(entries, female):
         if not entries:
             return None
-        key = lambda y: (squash(y.text), squash(y.fields[1]) if female else b'')
+        key = lambda y: (squash(y.text), squash(y.fields[1]) if female else b'', squash(y.f.text) if y.f else b'')
         best = collections.Counter(key(y) for y in entries).most_common(1)[0][0]
         return next(y for y in entries if key(y) == best)
 
@@ -153,7 +216,7 @@ class Source:
         s = squash(e.text); best = (least, None, None)
         sm = difflib.SequenceMatcher(None, b=s)
         for x, y in self.files.get(mk, {}).values():
-            if y is None or not T.wordy(x.text) or kind(x, dlg) != kind(e, dlg):
+            if y is None or not y.sure or not T.wordy(x.text) or kind(x, dlg) != kind(e, dlg):
                 continue
             sm.set_seq1(squash(x.text))
             if sm.real_quick_ratio() >= best[0] and sm.quick_ratio() >= best[0]:
@@ -166,7 +229,7 @@ class Source:
         """(class, Russian entry) for a skeleton entry, or (None, None)."""
         text = squash(e.text); k = (kind(e, dlg), text)
         pair = self.files.get(mk, {}).get(e.num)
-        if pair and pair[1] is not None and squash(pair[0].text) == text and kind(pair[0], dlg) == k[0]:
+        if pair and pair[1] is not None and pair[1].sure and squash(pair[0].text) == text and kind(pair[0], dlg) == k[0]:
             return 'proved', pair[1]
         y = self.one(self.in_file.get(mk, {}).get(k), female)
         if y is not None:
@@ -236,7 +299,9 @@ def main():
                 cls = 'read'
             c[cls] += 1
             why = suspect(e.text, r.text) if cls not in ('proved', 'read', 'edited') else []
-            if dlg and not e.npc and r.fields[1].strip() and not e.fields[1].strip():
+            if not r.sure:
+                why.append('paired by number only')
+            if dlg and not e.npc and not e.fields[1].strip() and (r.f is not None or r.fields[1].strip()):
                 c['reply for one sex in the russian'] += 1
                 why.append('sex')
             if cls == 'changed':
