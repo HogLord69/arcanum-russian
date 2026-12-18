@@ -139,18 +139,31 @@ def align(eng, rus):
     ue, ur = units(eng), units(rus)
     sm = difflib.SequenceMatcher(None, [u[0] for u in ue], [u[0] for u in ur], autojunk=False)
     out, used = {}, set()
-    for a, b, size in sm.get_matching_blocks():
-        for k in range(size):
-            xs, ys = ue[a + k][1], ur[b + k][1]
-            used.update(id(y) for y in ys)
-            if len(xs) == len(ys):
-                for x, y in zip(xs, ys):
-                    out[x.num] = Rus(y)
-            elif len(xs) == 1:
-                out[xs[0].num] = Rus(ys[0], ys[1])
-            else:  # English for each sex, one Russian
-                for x in xs:
-                    out[x.num] = Rus(ys[0])
+    def pair(xs, ys):
+        used.update(id(y) for y in ys)
+        if len(xs) == len(ys):
+            for x, y in zip(xs, ys):
+                out[x.num] = Rus(y)
+        elif len(xs) == 1:
+            out[xs[0].num] = Rus(ys[0], ys[1])
+        else:  # English for each sex, one Russian
+            for x in xs:
+                out[x.num] = Rus(ys[0])
+
+    marks = lambda b: (sorted(re.findall(rb'@\w+@|\d+|\[', b)), b'?' in b)
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op == 'equal':
+            for k in range(i2 - i1):
+                pair(ue[i1 + k][1], ur[j1 + k][1])
+        elif op == 'replace' and i2 - i1 == j2 - j1:
+            # a stretch where the two files' logic differs, as long on one side as on the other: taken
+            # in order where the same speakers follow one another and each pair agrees on the names
+            # and numbers it holds, its bracketed asides and whether it asks
+            if all(ue[i1 + k][0][0] == ur[j1 + k][0][0] for k in range(i2 - i1)):
+                for k in range(i2 - i1):
+                    xs, ys = ue[i1 + k][1], ur[j1 + k][1]
+                    if not T.wordy(xs[0].text) or marks(xs[0].text) == marks(ys[0].text):
+                        pair(xs, ys)
     by_num = {y.num: y for y in rus}
     for x in eng:
         y = by_num.get(x.num)
