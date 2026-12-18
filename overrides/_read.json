@@ -16,7 +16,8 @@
 ],
 "data/dlg/01408tarant_villager.dlg": [
 192,
-226
+226,
+36
 ],
 "data/dlg/01412muggs.dlg": [
 10,
@@ -47,7 +48,8 @@
 107,
 108,
 109,
-114
+114,
+32
 ],
 "data/dlg/01770mrs_halster.dlg": [
 25,
@@ -107,7 +109,8 @@
 6357
 ],
 "data/mes/schematic_text.mes": [
-43
+43,
+42
 ],
 "modules/mes/gamearea.mes": [
 24
@@ -136,5 +139,27 @@
 "modules/mes/gamequestlog.mes": [
 1097,
 1157
+],
+"data/dlg/01172kanhuabrodgardialog.dlg": [
+2
+],
+"data/mes/description.mes": [
+8089,
+8194,
+14087,
+29715,
+29722
+],
+"data/mes/gamelevelname.mes": [
+80,
+85
+],
+"modules/mes/gamedesc.mes": [
+30224,
+31185,
+31193
+],
+"modules/mes/gamekey.mes": [
+32
 ]
 }
