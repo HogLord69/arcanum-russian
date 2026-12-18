@@ -1,0 +1,5 @@
+# the game's text and the Russian translation taken as a source are not ours to keep in a repository
+source/
+build/
+__pycache__/
+*.pyc
