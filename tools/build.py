@@ -10,6 +10,9 @@ text field gets, in this order of trust:
        proved     the same file and number
        moved      the same file, another number (the patch and the Multiverse Edition number some lines apart)
        elsewhere  another file, where every place that English stands has one and the same Russian
+       variant    that English stands in several places with different Russian (often the speaker's or
+                  the player's sex): the commonest in this file, else the commonest anywhere
+       near       the same English but for capitals and punctuation
   3. changed         the Russian of the same file and number although its English is another text: the
                      patch reworded the line. Used, and listed to be read.
   4. the English text, left as it is and counted as not done (todo)
@@ -40,11 +43,15 @@ def suspect(eng, rus):
 
 
 def load_overrides(key):
-    p = P.override_path(key)
-    if not os.path.exists(p):
-        return {}
-    with open(p, encoding='utf-8') as f:
-        return {int(k): v for k, v in json.load(f).items()}
+    """Hand translation for a file: build/generated (drafts a tool made from existing Russian, e.g.
+    racedraft.py) under overrides/ (written by hand), which wins."""
+    out = {}
+    for root in (P.GENERATED, P.OVERRIDES):
+        p = P.override_path(key, root)
+        if os.path.exists(p):
+            with open(p, encoding='utf-8') as f:
+                out.update({int(k): v for k, v in json.load(f).items()})
+    return out
 
 
 def encode(s, where):
@@ -55,6 +62,10 @@ def encode(s, where):
     if b'{' in b or b'}' in b:
         sys.exit('%s: a brace in the text' % where)
     return b
+
+
+def loose(b):
+    return re.sub(rb'[^a-z0-9]+', b' ', b.lower()).strip()
 
 
 def kind(e, dlg):
@@ -69,12 +80,14 @@ class Source:
         self.files = {}      # match key -> {num: (eng entry, rus entry or None)}
         self.in_file = {}    # match key -> {(kind, squashed English): [rus entries]}
         self.anywhere = collections.defaultdict(list)
+        self.loose_file = {}  # the same two, by the English without capitals and punctuation
+        self.loose_any = collections.defaultdict(list)
         eng, rus = P.by_match(P.AME_ENG), P.by_match(P.AME_RUS)
         for mk in eng:
             dlg = '/dlg/' in mk
             e = T.index(T.parse(open(eng[mk], 'rb').read(), dlg)[0])
             r = T.index(T.parse(open(rus[mk], 'rb').read(), dlg)[0]) if mk in rus else {}
-            pairs, local = {}, collections.defaultdict(list)
+            pairs, local, lloc = {}, collections.defaultdict(list), collections.defaultdict(list)
             for n, x in e.items():
                 y = r.get(n)
                 if y is not None and (not T.CYR.search(y.text) or (dlg and y.npc != x.npc)):
@@ -83,7 +96,9 @@ class Source:
                 if y is not None and T.wordy(x.text):
                     k = (kind(x, dlg), squash(x.text))
                     local[k].append(y); self.anywhere[k].append(y)
-            self.files[mk] = pairs; self.in_file[mk] = local
+                    kl = (k[0], loose(x.text))
+                    lloc[kl].append(y); self.loose_any[kl].append(y)
+            self.files[mk] = pairs; self.in_file[mk] = local; self.loose_file[mk] = lloc
 
     @staticmethod
     def one(entries, female):
@@ -92,6 +107,29 @@ class Source:
             return None
         key = lambda y: (squash(y.text), squash(y.fields[1]) if female else b'')
         return entries[0] if len({key(y) for y in entries}) == 1 else None
+
+    @staticmethod
+    def commonest(entries, female):
+        if not entries:
+            return None
+        key = lambda y: (squash(y.text), squash(y.fields[1]) if female else b'')
+        best = collections.Counter(key(y) for y in entries).most_common(1)[0][0]
+        return next(y for y in entries if key(y) == best)
+
+    def nearest(self, mk, e, dlg, least=0.75):
+        """(likeness, English entry, Russian entry) of the line of this file most like e, or None."""
+        import difflib
+        s = squash(e.text); best = (least, None, None)
+        sm = difflib.SequenceMatcher(None, b=s)
+        for x, y in self.files.get(mk, {}).values():
+            if y is None or not T.wordy(x.text) or kind(x, dlg) != kind(e, dlg):
+                continue
+            sm.set_seq1(squash(x.text))
+            if sm.real_quick_ratio() >= best[0] and sm.quick_ratio() >= best[0]:
+                r = sm.ratio()
+                if r > best[0] or (r == best[0] and best[1] is None):
+                    best = (r, x, y)
+        return best if best[1] is not None else None
 
     def find(self, mk, e, dlg, female):
         """(class, Russian entry) for a skeleton entry, or (None, None)."""
@@ -105,6 +143,14 @@ class Source:
         y = self.one(self.anywhere.get(k), female)
         if y is not None:
             return 'elsewhere', y
+        y = self.commonest(self.in_file.get(mk, {}).get(k), female) or self.commonest(self.anywhere.get(k), female)
+        if y is not None:
+            return 'variant', y
+        kl = (k[0], loose(e.text))
+        if kl[1]:
+            y = self.commonest(self.loose_file.get(mk, {}).get(kl), female) or self.commonest(self.loose_any.get(kl), female)
+            if y is not None:
+                return 'near', y
         if pair and pair[1] is not None and kind(pair[0], dlg) == k[0] and T.wordy(pair[0].text):
             return 'changed', pair[1]
         return None, None
@@ -174,7 +220,7 @@ def main():
     for name, obj in (('files', per_file), ('todo', todo), ('review', review), ('total', dict(total))):
         with open(os.path.join(P.REPORT, name + '.json'), 'w', encoding='utf-8') as f:
             json.dump(obj, f, ensure_ascii=False, indent=1)
-    order = ('files', 'text', 'words', 'override', 'proved', 'moved', 'elsewhere', 'changed', 'changed words',
+    order = ('files', 'text', 'words', 'override', 'proved', 'moved', 'elsewhere', 'variant', 'near', 'changed', 'changed words',
              'todo', 'todo words', 'review', 'reply for one sex in the russian', 'code')
     for k in order:
         if total[k]:

@@ -9,6 +9,7 @@ GAME = os.path.join(ROOT, 'source', 'game')        # the English text the instal
 AME_ENG = os.path.join(ROOT, 'source', 'ame_eng')  # the Multiverse Edition's English text (tools/ame.py)
 AME_RUS = os.path.join(ROOT, 'source', 'ame_rus')  # its Russian text, line for line with its English, and its Cyrillic fonts
 OVERRIDES = os.path.join(ROOT, 'overrides')        # translation written by hand, UTF-8 JSON
+GENERATED = os.path.join(ROOT, 'build', 'generated')  # drafts made by tools from existing Russian; overrides/ wins
 OUT = os.path.join(ROOT, 'build', 'rus')           # the built Russian files, laid out as source/eng is
 REPORT = os.path.join(ROOT, 'build', 'report')
 FOLDERS = ('data/dlg', 'data/mes', 'modules/mes')
@@ -48,7 +49,7 @@ def by_match(root):
     return out
 
 
-def override_path(key):
+def override_path(key, root=None):
     folder, name = key.rsplit('/', 1)
     stem = name[:5] if name.endswith('.dlg') else name[:-4]
-    return os.path.join(OVERRIDES, *folder.split('/'), stem + '.json')
+    return os.path.join(root or OVERRIDES, *folder.split('/'), stem + '.json')
