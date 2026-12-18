@@ -1,0 +1,140 @@
+{
+"data/dlg/01098lillian_misk.dlg": [
+3
+],
+"data/dlg/01278jacob_bens.dlg": [
+78
+],
+"data/dlg/01283the_watchdog.dlg": [
+23
+],
+"data/dlg/01324virgil.dlg": [
+9
+],
+"data/dlg/01380kan_kerai.dlg": [
+80
+],
+"data/dlg/01408tarant_villager.dlg": [
+192,
+226
+],
+"data/dlg/01412muggs.dlg": [
+10,
+130,
+172,
+182
+],
+"data/dlg/01439caleb_malloy.dlg": [
+163
+],
+"data/dlg/01457milo.dlg": [
+2
+],
+"data/dlg/01464pollock.dlg": [
+53,
+63,
+129
+],
+"data/dlg/01572pollock_lurker_in_malloys.dlg": [
+56
+],
+"data/dlg/01666jt_morgan_locksmith_master.dlg": [
+22
+],
+"data/dlg/01767nicholas.dlg": [
+48,
+106,
+107,
+108,
+109,
+114
+],
+"data/dlg/01770mrs_halster.dlg": [
+25,
+26
+],
+"data/dlg/01853bates_with_logahaire.dlg": [
+7
+],
+"data/dlg/01921pelojian.dlg": [
+36
+],
+"data/dlg/01928tarant_pickpockets.dlg": [
+298
+],
+"data/dlg/01960inn_keeper.dlg": [
+150
+],
+"data/dlg/01996inn_keeper_female.dlg": [
+150
+],
+"data/dlg/02267trevor_lynwood.dlg": [
+57,
+59,
+63
+],
+"data/dlg/02357stillwater_innkeeper.dlg": [
+150
+],
+"data/dlg/02834sebastian.dlg": [
+157,
+159,
+176,
+187
+],
+"data/dlg/02869shipbuilder.dlg": [
+31,
+32,
+71
+],
+"data/dlg/03052generic_headstones.dlg": [
+55
+],
+"data/mes/gameback.mes": [
+1036,
+1038
+],
+"data/mes/gd_rce_f2f.mes": [
+6357
+],
+"data/mes/gd_rce_f2m.mes": [
+6357
+],
+"data/mes/gd_rce_m2f.mes": [
+6357
+],
+"data/mes/gd_rce_m2m.mes": [
+6357
+],
+"data/mes/schematic_text.mes": [
+43
+],
+"modules/mes/gamearea.mes": [
+24
+],
+"modules/mes/gamebook.mes": [
+1053,
+1061,
+1064,
+1172,
+1187,
+1233,
+1341,
+1365,
+1382,
+1391,
+1394,
+1395,
+1443,
+1461,
+1462,
+1464
+],
+"modules/mes/gamenote.mes": [
+1160
+],
+"modules/mes/gamequestlog.mes": [
+1097,
+1157
+]
+}

@@ -15,6 +15,10 @@ text field gets, in this order of trust:
        near       the same English but for capitals and punctuation
   3. changed         the Russian of the same file and number although its English is another text: the
                      patch reworded the line. Used, and listed to be read.
+     Two files in overrides/ say what a reading of the changed lines came to:
+       _read.json   {file key: [numbers]}: the Russian was read against the new English and stands
+       _edits.json  {file key: {number: [[old, new], ...]}}: the Russian with these pieces replaced
+                    (so the Russian edition's own text is not copied into this repository)
   4. kept            the Multiverse Edition's own Russian files have this very English, untranslated
                      (labels of the game's innards, a developer's words): left in English as there
   5. the English text, left as it is and counted as not done (todo)
@@ -73,6 +77,24 @@ def encode(s, where, like=b''):
 
 def loose(b):
     return re.sub(rb'[^a-z0-9]+', b' ', b.lower()).strip()
+
+
+def load_notes():
+    out = []
+    for name in ('_read.json', '_edits.json'):
+        p = os.path.join(P.OVERRIDES, name)
+        out.append(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
+    return {k: set(v) for k, v in out[0].items()}, {k: {int(n): e for n, e in v.items()} for k, v in out[1].items()}
+
+
+def edited(text, edits, used):
+    """A Russian field with the pieces replaced; `used` collects the edits that found their piece."""
+    t = text.decode('cp1251')
+    for i, (old, new) in enumerate(edits):
+        if old in t:
+            t = t.replace(old, new); used.add(i)
+    b = re.sub(rb'  +$', b'', t.encode('cp1251').strip(b' '))
+    return re.match(rb'\s*', text).group() + b.lstrip() if text[:1].isspace() else b.lstrip()
 
 
 def kind(e, dlg):
@@ -169,6 +191,7 @@ def main():
     skel = P.files(P.skeleton())
     src = Source()
     total = collections.Counter()
+    read, edits = load_notes()
     per_file, todo, review = {}, {}, {}
     for key, path in sorted(skel.items()):
         dlg = key.endswith('.dlg')
@@ -202,8 +225,17 @@ def main():
                 c['todo'] += 1; c['todo words'] += words
                 todo.setdefault(key, []).append({'n': e.num, 'eng': e.text.decode('cp1252', 'replace')})
                 continue
+            rtext, rfem = r.text, (r.fields[1] if female and T.CYR.search(r.fields[1]) else r.text)
+            if e.num in edits.get(key, ()):
+                used = set()
+                rtext = edited(rtext, edits[key][e.num], used); rfem = edited(rfem, edits[key][e.num], used)
+                if len(used) != len(edits[key][e.num]):
+                    sys.exit('%s {%d}: an edit did not find its piece' % (key, e.num))
+                cls = 'edited'
+            elif cls == 'changed' and e.num in read.get(key, ()):
+                cls = 'read'
             c[cls] += 1
-            why = suspect(e.text, r.text) if cls != 'proved' else []
+            why = suspect(e.text, r.text) if cls not in ('proved', 'read', 'edited') else []
             if dlg and not e.npc and r.fields[1].strip() and not e.fields[1].strip():
                 c['reply for one sex in the russian'] += 1
                 why.append('sex')
@@ -217,9 +249,9 @@ def main():
                 review.setdefault(key, []).append({
                     'n': e.num, 'class': cls, 'why': why, 'eng': e.text.decode('cp1252', 'replace'),
                     'rus': r.text.decode('cp1251', 'replace')})
-            changes.append((e.spans[0], r.text))
+            changes.append((e.spans[0], rtext))
             if female:
-                changes.append((e.spans[1], r.fields[1] if T.CYR.search(r.fields[1]) else r.text))
+                changes.append((e.spans[1], rfem))
         out = os.path.join(P.OUT, *key.split('/')[:-1], os.path.basename(path))
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, 'wb') as f:
@@ -232,7 +264,7 @@ def main():
     for name, obj in (('files', per_file), ('todo', todo), ('review', review), ('total', dict(total))):
         with open(os.path.join(P.REPORT, name + '.json'), 'w', encoding='utf-8') as f:
             json.dump(obj, f, ensure_ascii=False, indent=1)
-    order = ('files', 'text', 'words', 'override', 'proved', 'moved', 'elsewhere', 'variant', 'near', 'changed', 'changed words',
+    order = ('files', 'text', 'words', 'override', 'proved', 'moved', 'elsewhere', 'variant', 'near', 'read', 'edited', 'changed', 'changed words',
              'kept', 'todo', 'todo words', 'review', 'reply for one sex in the russian', 'code')
     for k in order:
         if total[k]:
