@@ -17,10 +17,10 @@ CODE = re.compile(rb'^\s*[A-Z]:[^a-z]*$')
 
 
 class Entry:
-    __slots__ = ('num', 'fields', 'spans')
+    __slots__ = ('num', 'fields', 'spans', 'nspan')
 
-    def __init__(self, num, fields, spans):
-        self.num, self.fields, self.spans = num, fields, spans
+    def __init__(self, num, fields, spans, nspan=None):
+        self.num, self.fields, self.spans, self.nspan = num, fields, spans, nspan
 
     @property
     def text(self):
@@ -47,7 +47,7 @@ def parse(data, dlg):
         if not (head.lstrip(b'-').isdigit()) or i + per > len(groups):
             junk.append(groups[i]); i += 1; continue
         chunk = groups[i + 1:i + per]
-        out.append(Entry(int(head), [g[0] for g in chunk], [g[1] for g in chunk]))
+        out.append(Entry(int(head), [g[0] for g in chunk], [g[1] for g in chunk], groups[i][1]))
         i += per
     return out, junk
 
@@ -65,6 +65,15 @@ def rebuild(data, changes):
         out.append(data[at:a]); out.append(new); at = b
     out.append(data[at:])
     return b''.join(out)
+
+
+def line_of(data, e):
+    """(start, end) of the line an entry stands on, its line end included, or None where the entry does
+    not have the line to itself."""
+    a = data.rfind(b'\n', 0, e.nspan[0]) + 1
+    z = data.find(b'\n', e.spans[-1][1])
+    z = len(data) if z < 0 else z + 1
+    return (a, z) if len(GROUP.findall(data[a:z])) == len(e.fields) + 1 else None
 
 
 def wordy(text):

@@ -19,6 +19,13 @@ text field gets, in this order of trust:
        _read.json   {file key: [numbers]}: the Russian was read against the new English and stands
        _edits.json  {file key: {number: [[old, new], ...]}}: the Russian with these pieces replaced
                     (so the Russian edition's own text is not copied into this repository)
+     Replies by the player's sex: where the Russian files give a reply one wording for a man and another
+     for a woman (Russian verbs and adjectives agree with the speaker) and the patch has one reply for
+     both, the build does what those files do: the reply becomes the man's (its sex field 1) and a copy
+     of it with the woman's words (sex field 0) is put on the next number, the replies after it in that
+     block moved up as far as needed. Nothing else of a line changes, no NPC line is renumbered (other
+     lines lead to those), and a block with no room before the next NPC line is left as it was.
+     build/report/splits.json says what was added and renumbered; --no-split turns it off.
   4. kept            the Multiverse Edition's own Russian files have this very English, untranslated
                      (labels of the game's innards, a developer's words): left in English as there
   5. the English text, left as it is and counted as not done (todo)
@@ -95,6 +102,47 @@ def edited(text, edits, used):
             t = t.replace(old, new); used.add(i)
     b = re.sub(rb'  +$', b'', t.encode('cp1251').strip(b' '))
     return re.match(rb'\s*', text).group() + b.lstrip() if text[:1].isspace() else b.lstrip()
+
+
+def split_replies(data, entries, twins, changes):
+    """Add a woman's copy after each reply in `twins` ({number: her Russian}) and renumber the replies
+    after it. Returns {'twins': {her number: his new number}, 'renumber': {old: new}} and the numbers left
+    unsplit for want of room; adds to `changes`."""
+    done = {'twins': {}, 'renumber': {}}; skipped = []
+    i = 0
+    while i < len(entries):
+        j = i + 1
+        while j < len(entries) and not entries[j].npc:
+            j += 1
+        block = entries[i + 1:j] if entries[i].npc else []
+        want = [e for e in block if e.num in twins and T.line_of(data, e)]
+        if want:
+            limit = entries[j].num if j < len(entries) else None
+            plan, prev = [], entries[i].num
+            for e in block:
+                new = max(e.num, prev + 1); prev = new
+                her = None
+                if e in want:
+                    her = prev = new + 1
+                plan.append((e, new, her))
+            taken = {e.num for e in entries} - {e.num for e in block}
+            if (limit is not None and prev >= limit) or any(n in taken for _, a, b in plan for n in (a, b) if n):
+                skipped += [e.num for e in want]
+            else:
+                for e, new, her in plan:
+                    if new != e.num:
+                        changes.append((e.nspan, str(new).encode())); done['renumber'][e.num] = new
+                    if her:
+                        a, z = T.line_of(data, e)
+                        line = T.rebuild(data[a:z], [((e.nspan[0] - a, e.nspan[1] - a), str(her).encode()),
+                                                     ((e.spans[0][0] - a, e.spans[0][1] - a), twins[e.num]),
+                                                     ((e.spans[1][0] - a, e.spans[1][1] - a), b'0')])
+                        if not line.endswith(b'\n'):
+                            line = b'\r\n' + line
+                        changes.append((e.spans[1], b'1')); changes.append(((z, z), line))
+                        done['twins'][her] = new
+        i = j
+    return done, skipped
 
 
 def kind(e, dlg):
@@ -268,7 +316,8 @@ def main():
     src = Source()
     total = collections.Counter()
     read, edits = load_notes()
-    per_file, todo, review = {}, {}, {}
+    per_file, todo, review, splits = {}, {}, {}, {}
+    do_split = '--no-split' not in sys.argv
     for key, path in sorted(skel.items()):
         dlg = key.endswith('.dlg')
         data = open(path, 'rb').read()
@@ -277,6 +326,7 @@ def main():
         over = load_overrides(key)
         c = collections.Counter()
         changes = []
+        twins = {}
         for e in entries:
             if not T.wordy(e.text):
                 c['code'] += 1
@@ -330,6 +380,14 @@ def main():
             changes.append((e.spans[0], rtext))
             if female:
                 changes.append((e.spans[1], rfem))
+            if (do_split and dlg and not e.npc and not e.fields[1].strip() and r.f is not None
+                    and r.m.fields[1].strip() == b'1' and squash(r.f.text) != squash(r.text)):
+                twins[e.num] = edited(r.f.text, edits[key][e.num], set()) if e.num in edits.get(key, ()) else r.f.text
+        if twins:
+            done, skipped = split_replies(data, entries, twins, changes)
+            c['replies split by sex'] += len(done['twins']); c['replies not split: no room'] += len(skipped)
+            if done['twins']:
+                splits[key] = done
         out = os.path.join(P.OUT, *key.split('/')[:-1], os.path.basename(path))
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, 'wb') as f:
@@ -339,11 +397,11 @@ def main():
         total['files'] += 1
     total['review'] = sum(len(v) for v in review.values())
     os.makedirs(P.REPORT, exist_ok=True)
-    for name, obj in (('files', per_file), ('todo', todo), ('review', review), ('total', dict(total))):
+    for name, obj in (('files', per_file), ('todo', todo), ('review', review), ('splits', splits), ('total', dict(total))):
         with open(os.path.join(P.REPORT, name + '.json'), 'w', encoding='utf-8') as f:
             json.dump(obj, f, ensure_ascii=False, indent=1)
     order = ('files', 'text', 'words', 'override', 'proved', 'moved', 'elsewhere', 'variant', 'near', 'read', 'edited', 'changed', 'changed words',
-             'kept', 'todo', 'todo words', 'review', 'reply for one sex in the russian', 'code')
+             'kept', 'todo', 'todo words', 'review', 'reply for one sex in the russian', 'replies split by sex', 'replies not split: no room', 'code')
     for k in order:
         if total[k]:
             print('%-34s %d' % (k, total[k]))
