@@ -82,12 +82,13 @@ in English (13,272 words); the most: `spell.mes` 280, Virgil's debug menu 216 (a
 to be left), the Race Mod's four `gd_rce_*` files 168 each. `verify.py`: 0 problems. `fonts.py`: all 33
 fonts have a picture for each of the 66 characters above 127 the text uses.
 
-**Nothing is in the game.** `deploy.py --dry-run`: 840 files, 9.7 MB, nothing in the way. Writing into the
-game folder waits for the owner's word.
-
-**The game is half patched**: the owner ran the game's installer a second time over the patched folder
-(17:49), which put the stock `Arcanum.exe` (2,011,136 bytes; the patch's is 2,048,000) and the stock
-archives back. The patch's own archives are still there. The owner has to run `UAP2.0.2.exe` again.
+**In the game since 2026-12-18**: `deploy.py` wrote 840 loose files (9.7 MB: 713 dialogues, 70 and 24
+message files, 33 fonts) under `F:\GOG Games\Arcanum`; `build/deployed.json` lists them, and
+`deploy.py GAME --remove` takes exactly those out. The patch was whole again then (the owner ran it a
+second time after a second run of the game's installer had put the stock `Arcanum.exe` back: the patch's
+is 2,048,000 bytes, the stock one 2,011,136), with the high resolution patch applied at 1280 x 720
+(`ArcanumZHighRes.dat`, `ArcanumZHighResBorders.dat`: no fonts and no text in either). The installed
+text was read again and had not changed. **Not seen in the game by anyone yet.**
 
 ## Not done, not decided
 
