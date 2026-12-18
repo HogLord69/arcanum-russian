@@ -42,7 +42,7 @@ def main():
     if os.path.exists(rp) and not want:
         t = json.load(open(rp, encoding='utf-8'))
         print('build report:', ', '.join('%s %s' % (k, t[k]) for k in (
-            'override', 'proved', 'changed', 'unchecked', 'todo', 'review') if t.get(k)))
+            'override', 'proved', 'moved', 'elsewhere', 'changed', 'todo', 'review') if t.get(k)))
 
 
 if __name__ == '__main__':

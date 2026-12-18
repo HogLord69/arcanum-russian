@@ -1,18 +1,21 @@
 """Build the Russian text: python tools/build.py
 
-Every file of the skeleton (source/game, the text the installed game reads; without it source/eng) is kept: its entry numbers, its dialogue logic and every byte outside the
-text fields stay the patch's. A text field gets, in this order of trust:
+Every file of the skeleton (source/game, the text the installed game reads; without it source/eng) is
+kept: its entry numbers, its dialogue logic and every byte outside the text fields stay the patch's. A
+text field gets, in this order of trust:
 
   1. overrides/      translation written by hand (JSON: {"number": "text"} or {"number": ["male", "female"]})
-  2. source/rus      the Russian line of the same file and number, where it is the same kind of line
-                     (an NPC's line or a player's reply) and is in Russian
-  3. the English text, left as it is and counted as not done
+  2. the Multiverse Edition's Russian, found through its own English (source/ame_eng and source/ame_rus
+     line up file by file and number by number), only where that English is this very text:
+       proved     the same file and number
+       moved      the same file, another number (the patch and the Multiverse Edition number some lines apart)
+       elsewhere  another file, where every place that English stands has one and the same Russian
+  3. changed         the Russian of the same file and number although its English is another text: the
+                     patch reworded the line. Used, and listed to be read.
+  4. the English text, left as it is and counted as not done (todo)
 
-How far a reused line can be trusted is written to build/report (classes below); `audit.py` reads it.
-
-  proved      the unpatched English equals the patch's English, so the Russian translates this very line
-  changed     the patch reworded or added the line: the Russian at that number translates something else
-  unchecked   source/vanilla is not there yet (python tools/vanilla.py GAME_FOLDER)
+Only a line of the same kind is taken (an NPC's line for an NPC's, a reply for a reply), and only one that
+is in Russian. build/report says what each file got; `audit.py` reads the built files themselves.
 """
 import json, os, re, sys, collections
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -54,20 +57,69 @@ def encode(s, where):
     return b
 
 
+def kind(e, dlg):
+    return ('npc' if e.npc else 'pc') if dlg else 'mes'
+
+
+class Source:
+    """The Multiverse Edition's two languages: for a file, number -> (English entry, Russian entry); and
+    for an English text, the Russian entries it has, in a file and anywhere."""
+
+    def __init__(self):
+        self.files = {}      # match key -> {num: (eng entry, rus entry or None)}
+        self.in_file = {}    # match key -> {(kind, squashed English): [rus entries]}
+        self.anywhere = collections.defaultdict(list)
+        eng, rus = P.by_match(P.AME_ENG), P.by_match(P.AME_RUS)
+        for mk in eng:
+            dlg = '/dlg/' in mk
+            e = T.index(T.parse(open(eng[mk], 'rb').read(), dlg)[0])
+            r = T.index(T.parse(open(rus[mk], 'rb').read(), dlg)[0]) if mk in rus else {}
+            pairs, local = {}, collections.defaultdict(list)
+            for n, x in e.items():
+                y = r.get(n)
+                if y is not None and (not T.CYR.search(y.text) or (dlg and y.npc != x.npc)):
+                    y = None
+                pairs[n] = (x, y)
+                if y is not None and T.wordy(x.text):
+                    k = (kind(x, dlg), squash(x.text))
+                    local[k].append(y); self.anywhere[k].append(y)
+            self.files[mk] = pairs; self.in_file[mk] = local
+
+    @staticmethod
+    def one(entries, female):
+        """The entry, if all of them say the same Russian (to a man, and to a woman where that is asked)."""
+        if not entries:
+            return None
+        key = lambda y: (squash(y.text), squash(y.fields[1]) if female else b'')
+        return entries[0] if len({key(y) for y in entries}) == 1 else None
+
+    def find(self, mk, e, dlg, female):
+        """(class, Russian entry) for a skeleton entry, or (None, None)."""
+        text = squash(e.text); k = (kind(e, dlg), text)
+        pair = self.files.get(mk, {}).get(e.num)
+        if pair and pair[1] is not None and squash(pair[0].text) == text and kind(pair[0], dlg) == k[0]:
+            return 'proved', pair[1]
+        y = self.one(self.in_file.get(mk, {}).get(k), female)
+        if y is not None:
+            return 'moved', y
+        y = self.one(self.anywhere.get(k), female)
+        if y is not None:
+            return 'elsewhere', y
+        if pair and pair[1] is not None and kind(pair[0], dlg) == k[0] and T.wordy(pair[0].text):
+            return 'changed', pair[1]
+        return None, None
+
+
 def main():
-    eng_files, rus_files = P.files(P.skeleton()), P.by_match(P.RUS)
-    van_files = P.by_match(P.VANILLA) if os.path.isdir(P.VANILLA) else None
+    skel = P.files(P.skeleton())
+    src = Source()
     total = collections.Counter()
     per_file, todo, review = {}, {}, {}
-    for key, path in sorted(eng_files.items()):
+    for key, path in sorted(skel.items()):
         dlg = key.endswith('.dlg')
         data = open(path, 'rb').read()
         entries, _ = T.parse(data, dlg)
         mk = P.match_key(key)
-        rus = T.index(T.parse(open(rus_files[mk], 'rb').read(), dlg)[0]) if mk in rus_files else {}
-        van = None
-        if van_files is not None:
-            van = T.index(T.parse(open(van_files[mk], 'rb').read(), dlg)[0]) if mk in van_files else {}
         over = load_overrides(key)
         c = collections.Counter()
         changes = []
@@ -75,8 +127,8 @@ def main():
             if not T.wordy(e.text):
                 c['code'] += 1
                 continue
-            c['text'] += 1
-            c['words'] += len(e.text.split())
+            words = len(e.text.split())
+            c['text'] += 1; c['words'] += words
             female = dlg and e.npc and T.wordy(e.fields[1])
             where = '%s {%d}' % (key, e.num)
             if e.num in over:
@@ -87,37 +139,29 @@ def main():
                     changes.append((e.spans[1], encode(fem, where)))
                 c['override'] += 1
                 continue
-            r = rus.get(e.num)
-            if r is None or not T.CYR.search(r.text) or (dlg and r.npc != e.npc):
-                c['todo'] += 1
-                c['todo words'] += len(e.text.split())
-                why = 'no russian line' if r is None else 'not russian' if not T.CYR.search(r.text) else 'other kind of line'
-                todo.setdefault(key, []).append({'n': e.num, 'why': why, 'eng': e.text.decode('cp1252', 'replace')})
+            cls, r = src.find(mk, e, dlg, female)
+            if cls is None:
+                c['todo'] += 1; c['todo words'] += words
+                todo.setdefault(key, []).append({'n': e.num, 'eng': e.text.decode('cp1252', 'replace')})
                 continue
-            if van is None:
-                cls = 'unchecked'
-            elif e.num in van and squash(van[e.num].text) == squash(e.text):
-                cls = 'proved'
-            else:
-                cls = 'changed'
             c[cls] += 1
-            why = suspect(e.text, r.text)
-            if dlg and T.norm_logic(r.logic) != T.norm_logic(e.logic):
-                c['logic differs in rus'] += 1
-                if cls != 'proved':
-                    why.append('logic')
+            why = suspect(e.text, r.text) if cls != 'proved' else []
             if dlg and not e.npc and r.fields[1].strip() and not e.fields[1].strip():
-                c['reply gendered in rus only'] += 1
-            if cls == 'changed' or why:
-                c['review'] += 1
+                c['reply for one sex in the russian'] += 1
+                why.append('sex')
+            if cls == 'changed':
+                c['changed words'] += words
+                pair = src.files[mk][e.num]
                 review.setdefault(key, []).append({
                     'n': e.num, 'class': cls, 'why': why, 'eng': e.text.decode('cp1252', 'replace'),
-                    'rus': r.text.decode('cp1251', 'replace'),
-                    'vanilla': van[e.num].text.decode('cp1252', 'replace') if van and e.num in van and cls == 'changed' else None})
+                    'was': pair[0].text.decode('cp1252', 'replace'), 'rus': r.text.decode('cp1251', 'replace')})
+            elif why:
+                review.setdefault(key, []).append({
+                    'n': e.num, 'class': cls, 'why': why, 'eng': e.text.decode('cp1252', 'replace'),
+                    'rus': r.text.decode('cp1251', 'replace')})
             changes.append((e.spans[0], r.text))
             if female:
-                rf = r.fields[1] if T.CYR.search(r.fields[1]) else r.text
-                changes.append((e.spans[1], rf))
+                changes.append((e.spans[1], r.fields[1] if T.CYR.search(r.fields[1]) else r.text))
         out = os.path.join(P.OUT, *key.split('/')[:-1], os.path.basename(path))
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, 'wb') as f:
@@ -125,17 +169,16 @@ def main():
         per_file[key] = dict(c)
         total.update(c)
         total['files'] += 1
-        if mk not in rus_files:
-            total['files with no russian'] += 1
+    total['review'] = sum(len(v) for v in review.values())
     os.makedirs(P.REPORT, exist_ok=True)
     for name, obj in (('files', per_file), ('todo', todo), ('review', review), ('total', dict(total))):
         with open(os.path.join(P.REPORT, name + '.json'), 'w', encoding='utf-8') as f:
             json.dump(obj, f, ensure_ascii=False, indent=1)
-    order = ('files', 'files with no russian', 'text', 'words', 'override', 'proved', 'changed', 'unchecked',
-             'todo', 'todo words', 'review', 'logic differs in rus', 'reply gendered in rus only', 'code')
+    order = ('files', 'text', 'words', 'override', 'proved', 'moved', 'elsewhere', 'changed', 'changed words',
+             'todo', 'todo words', 'review', 'reply for one sex in the russian', 'code')
     for k in order:
         if total[k]:
-            print('%-28s %d' % (k, total[k]))
+            print('%-34s %d' % (k, total[k]))
 
 
 if __name__ == '__main__':
