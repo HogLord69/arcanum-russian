@@ -15,7 +15,9 @@ text field gets, in this order of trust:
        near       the same English but for capitals and punctuation
   3. changed         the Russian of the same file and number although its English is another text: the
                      patch reworded the line. Used, and listed to be read.
-  4. the English text, left as it is and counted as not done (todo)
+  4. kept            the Multiverse Edition's own Russian files have this very English, untranslated
+                     (labels of the game's innards, a developer's words): left in English as there
+  5. the English text, left as it is and counted as not done (todo)
 
 Only a line of the same kind is taken (an NPC's line for an NPC's, a reply for a reply), and only one that
 is in Russian. build/report says what each file got; `audit.py` reads the built files themselves.
@@ -54,13 +56,18 @@ def load_overrides(key):
     return out
 
 
-def encode(s, where):
+def encode(s, where, like=b''):
+    """An override's text as the file's bytes: line ends as the game's files have them, and the spaces
+    the English text has round it kept where the override brings none of its own."""
+    s = s.replace('\r\n', '\n').replace('\n', '\r\n')
     try:
         b = s.encode('cp1251')
     except UnicodeEncodeError as e:
         sys.exit('%s: not in CP1251: %r' % (where, s[e.start:e.end]))
     if b'{' in b or b'}' in b:
         sys.exit('%s: a brace in the text' % where)
+    if b == b.strip():
+        b = re.match(rb'\s*', like).group() + b + re.search(rb'\s*$', like).group()
     return b
 
 
@@ -82,11 +89,13 @@ class Source:
         self.anywhere = collections.defaultdict(list)
         self.loose_file = {}  # the same two, by the English without capitals and punctuation
         self.loose_any = collections.defaultdict(list)
+        self.kept = {}       # match key -> English texts the Russian files themselves leave in English
         eng, rus = P.by_match(P.AME_ENG), P.by_match(P.AME_RUS)
         for mk in eng:
             dlg = '/dlg/' in mk
             e = T.index(T.parse(open(eng[mk], 'rb').read(), dlg)[0])
             r = T.index(T.parse(open(rus[mk], 'rb').read(), dlg)[0]) if mk in rus else {}
+            self.kept[mk] = {squash(y.text) for y in r.values() if T.wordy(y.text) and not T.CYR.search(y.text)}
             pairs, local, lloc = {}, collections.defaultdict(list), collections.defaultdict(list)
             for n, x in e.items():
                 y = r.get(n)
@@ -180,12 +189,15 @@ def main():
             if e.num in over:
                 o = over[e.num]
                 male, fem = (o, o) if isinstance(o, str) else (o[0], o[1])
-                changes.append((e.spans[0], encode(male, where)))
+                changes.append((e.spans[0], encode(male, where, e.text)))
                 if female:
-                    changes.append((e.spans[1], encode(fem, where)))
+                    changes.append((e.spans[1], encode(fem, where, e.fields[1])))
                 c['override'] += 1
                 continue
             cls, r = src.find(mk, e, dlg, female)
+            if cls is None and squash(e.text) in src.kept.get(mk, ()):
+                c['kept'] += 1
+                continue
             if cls is None:
                 c['todo'] += 1; c['todo words'] += words
                 todo.setdefault(key, []).append({'n': e.num, 'eng': e.text.decode('cp1252', 'replace')})
@@ -221,7 +233,7 @@ def main():
         with open(os.path.join(P.REPORT, name + '.json'), 'w', encoding='utf-8') as f:
             json.dump(obj, f, ensure_ascii=False, indent=1)
     order = ('files', 'text', 'words', 'override', 'proved', 'moved', 'elsewhere', 'variant', 'near', 'changed', 'changed words',
-             'todo', 'todo words', 'review', 'reply for one sex in the russian', 'code')
+             'kept', 'todo', 'todo words', 'review', 'reply for one sex in the russian', 'code')
     for k in order:
         if total[k]:
             print('%-34s %d' % (k, total[k]))
