@@ -118,17 +118,19 @@ def split_replies(data, entries, twins, changes):
         want = [e for e in block if e.num in twins and T.line_of(data, e)]
         if want:
             limit = entries[j].num if j < len(entries) else None
-            plan, prev = [], entries[i].num
-            for e in block:
-                new = max(e.num, prev + 1); prev = new
-                her = None
-                if e in want:
-                    her = prev = new + 1
-                plan.append((e, new, her))
             taken = {e.num for e in entries} - {e.num for e in block}
-            if (limit is not None and prev >= limit) or any(n in taken for _, a, b in plan for n in (a, b) if n):
-                skipped += [e.num for e in want]
-            else:
+            while want:  # as many as there is room for, the block's first replies first
+                plan, prev = [], entries[i].num
+                for e in block:
+                    new = max(e.num, prev + 1); prev = new
+                    her = None
+                    if e in want:
+                        her = prev = new + 1
+                    plan.append((e, new, her))
+                if (limit is None or prev < limit) and not any(n in taken for _, a, b in plan for n in (a, b) if n):
+                    break
+                skipped.append(want.pop().num)
+            if want:
                 for e, new, her in plan:
                     if new != e.num:
                         changes.append((e.nspan, str(new).encode())); done['renumber'][e.num] = new
