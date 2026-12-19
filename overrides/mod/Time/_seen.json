@@ -1,0 +1,19 @@
+{
+"data/dlg/00007_littlejoe.dlg": [
+63
+],
+"data/dlg/00010_mayor.dlg": [
+47,
+52
+],
+"data/dlg/00011_darren.dlg": [
+16
+],
+"data/dlg/00012_bartender.dlg": [
+14
+],
+"modules/mes/gamebook.mes": [
+1000,
+1001
+]
+}

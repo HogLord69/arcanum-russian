@@ -28,6 +28,18 @@ MAP = (('data/dlg', 'data/dlg'), ('data/mes', 'data/mes'), ('modules/mes', 'modu
 MANIFEST = os.path.join(P.ROOT, 'build', 'deployed.json')
 
 
+def built():
+    """Every built file and where it goes under the game folder: the main game's, each extra module's
+    (tools/modules.py) and the patch's documents in Russian (documents/, beside the English ones)."""
+    where = [(os.path.join(P.OUT, *s.split('/')), d) for s, d in MAP]
+    mods = os.path.join(P.ROOT, 'build', 'mod')
+    for m in sorted(os.listdir(mods)) if os.path.isdir(mods) else ():
+        where += [(os.path.join(mods, m, *s.split('/')), 'modules/%s/%s' % (m, d))
+                  for s, d in (('data/dlg', 'dlg'), ('modules/mes', 'mes'), ('modules/slide', 'slide'))]
+    where.append((os.path.join(P.ROOT, 'documents'), 'Documents'))
+    return [(os.path.join(d, f), dest + '/' + f) for d, dest in where if os.path.isdir(d) for f in sorted(os.listdir(d))]
+
+
 def running():
     try:
         out = subprocess.run(['tasklist'], capture_output=True, text=True).stdout.lower()
@@ -55,23 +67,19 @@ def main():
             p = os.path.join(game, rel)
             if os.path.exists(p):
                 os.remove(p); n += 1
-        for _, dest in MAP:  # folders this left empty, deepest first
-            d = os.path.join(game, *dest.split('/'))
+        for rel in sorted({os.path.dirname(f) for f in old['files']}, key=len, reverse=True):  # folders left empty
+            d = os.path.join(game, rel)
             while os.path.normcase(d) != os.path.normcase(game) and os.path.isdir(d) and not os.listdir(d):
                 os.rmdir(d); d = os.path.dirname(d)
         if os.path.exists(MANIFEST):
             os.remove(MANIFEST)
         print('%d files removed from %s' % (n, game)); return
     plan, foreign = [], []
-    for src, dest in MAP:
-        d = os.path.join(P.OUT, *src.split('/'))
-        if not os.path.isdir(d):
-            continue
-        for f in sorted(os.listdir(d)):
-            rel = os.path.join(*dest.split('/'), f)
-            if os.path.exists(os.path.join(game, rel)) and os.path.normcase(rel) not in ours:
-                foreign.append(rel)
-            plan.append((os.path.join(d, f), rel))
+    for path, dest in built():
+        rel = os.path.join(*dest.split('/'))
+        if os.path.exists(os.path.join(game, rel)) and os.path.normcase(rel) not in ours:
+            foreign.append(rel)
+        plan.append((path, rel))
     if foreign:
         for rel in foreign[:20]:
             print('already there, not ours:', rel)

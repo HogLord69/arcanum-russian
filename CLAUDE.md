@@ -116,7 +116,8 @@ python tools/put.py build/work/batch.json        # hand translations into overri
 python tools/prune.py      # after the pairing gets better: drop hand work the edition's own text now covers
 ```
 
-The whole chain: `racedraft.py`, `build.py`, `fonts.py`, `pictures.py GAME`, `verify.py`, `deploy.py GAME`.
+python tools/modules.py GAME (the extra modules) and `tools/pack.py NAME.zip` (the deploy as one zip) are the other two.
+The whole chain: `racedraft.py`, `build.py`, `fonts.py`, `pictures.py GAME`, `modules.py GAME`, `verify.py`, `deploy.py GAME`.
 `build/report/todo.json` lists every line to translate with its English; `review.json` every reused line
 worth a look, with why (both empty now).
 
@@ -140,14 +141,25 @@ GOG 1.0.7.4 with the patch whole (its `Arcanum.exe` is 2,048,000 bytes; the stoc
 owner once ran the game's installer over the patch and then the patch again) and the high resolution
 patch at 1280 x 720. **Not seen in the game by anyone yet.**
 
+**The extra modules** (2026-12-19; the owner: "I need the patch itself to be in russian"): Vormantown and the
+seven small ones the patch installs, 5,370 texts, built by the same `build.py` and `verify.py` through
+`tools/modules.py` into `build/mod/<module>` (hand lines in `overrides/mod/<module>`, the Multiverse
+Edition's languages of each, then the main game's): none to do, 0 problems, and 13 ending slides. They go
+loose under `modules\<module>`. `documents/` is the patch's readme, keys, cheat mode, command line, credits
+and an account of `HighRes\config.ini` in Russian (our own translation), laid beside the English ones as
+"... (RUS).txt". `config.ini` itself is read as code by the patch's script and is left alone. The patch's
+installer is English and is not rebuilt.
+
+**GitHub**: HogLord69/arcanum-russian, release v0.9.0 with the pack of 877 files. It was private when the pack
+was attached on 2026-12-18 and was made public from the owner's account at 2026-12-19 00:06 UTC. The pack
+holds the game's text and the Multiverse Edition's work: check the visibility before every upload.
+
 ## Not done, not decided
 
 * **Nothing else in the game is text a player reads** (looked through every `.mes` and `.txt` of the
   installed archives outside `mes` and `dlg`): the art folders' `.mes` are file lists, `rules` numbers
   and keys (`maplist.mes`, `townmap.mes` name map folders), `oemes` and `semes` the editors' own notes,
   `sound` file names.
-* **The other modules** (Vormantown and the patch's six small ones) have text of their own in their own
-  archives: not looked at.
 * **The splash pictures** and **the start-up font** in `tig.dat` are the game's own.
 * The build follows the owner's own choice of the patch's optional parts and of the high resolution
   patch; another choice has other files (run `vanilla.py --installed` and the chain again).

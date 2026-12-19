@@ -1,0 +1,41 @@
+{
+"data/dlg/00003_paynes.dlg": [
+61,
+62,
+155,
+160
+],
+"data/dlg/00027_stanford.dlg": [
+103,
+135,
+138,
+149
+],
+"data/dlg/00030_laela.dlg": [
+43
+],
+"data/dlg/00032_ban.dlg": [
+14
+],
+"modules/mes/gamearea.mes": [
+1
+],
+"modules/mes/gamenewspaper.mes": [
+19,
+1022,
+1072,
+1083,
+1102,
+1110,
+1122,
+1132,
+1162,
+1172,
+1182,
+1213,
+1223,
+1272,
+1316,
+5122
+]
+}

@@ -27,11 +27,7 @@ Not yet played: checked by the project's tools only.
 def main():
     name = sys.argv[1] if len(sys.argv) > 1 else 'arcanum-russian-pack.zip'
     out = os.path.join(P.ROOT, 'build', name)
-    files = []
-    for src, dest in deploy.MAP:
-        d = os.path.join(P.OUT, *src.split('/'))
-        for f in sorted(os.listdir(d)) if os.path.isdir(d) else ():
-            files.append((os.path.join(d, f), dest + '/' + f))
+    files = deploy.built()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for path, arc in files:
             z.write(path, arc)
