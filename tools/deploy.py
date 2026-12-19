@@ -10,7 +10,9 @@ touched and removing the files puts the game back as it was:
     build/rus/data/dlg            ->  data\\dlg
     build/rus/data/mes            ->  data\\mes
     build/rus/modules/mes         ->  modules\\Arcanum\\mes
-    build/rus/data/art/interface  ->  data\\art\\interface      (the Cyrillic fonts)
+    build/rus/data/art/interface  ->  data\\art\\interface      (the Cyrillic fonts, pictures with words)
+    build/rus/modules/worldmap    ->  modules\\Arcanum\\worldmap
+    build/rus/modules/slide       ->  modules\\Arcanum\\slide
 
 Every file written is listed in build/deployed.json. A file that is already there and is not in that list
 is someone else's: it is not overwritten, and the deploy stops before writing anything. Refuses while the
@@ -21,7 +23,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths as P
 
 MAP = (('data/dlg', 'data/dlg'), ('data/mes', 'data/mes'), ('modules/mes', 'modules/Arcanum/mes'),
-       ('data/art/interface', 'data/art/interface'))
+       ('data/art/interface', 'data/art/interface'), ('modules/worldmap', 'modules/Arcanum/worldmap'),
+       ('modules/slide', 'modules/Arcanum/slide'))
 MANIFEST = os.path.join(P.ROOT, 'build', 'deployed.json')
 
 

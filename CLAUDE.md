@@ -45,10 +45,15 @@ from, in order of trust (`tools/build.py`, whose top says more):
    `overrides/_read.json` lists those whose Russian stands (**read**), `overrides/_edits.json` pieces
    replaced in the Russian (**edited**: so the edition's own text is not copied into this repository),
    and the rest were written anew as overrides.
-4. **kept**: the Multiverse Edition's own Russian files have this very English, untranslated (labels of
-   the game's innards: `MI: ...` and their notes in `spell.mes`, a few in `stat.mes`,
-   `text_filter_sleep.mes`, `broadcast.mes`). Left in English as there. Not confirmed in the game that
-   none is shown to the player.
+4. **kept**: the Multiverse Edition's own Russian files have this very English, untranslated. Read one by
+   one (2026-12-18): 35 were sentences and are translated as overrides; the 303 left are not text a
+   player reads and must stay as they are: the words typed to followers (`broadcast.mes`), the language
+   code (`language.mes`), the stat names the game uses as keys (`stat.mes` 0 to 27; the names shown are
+   further down the file, in Russian), the sleep-talk filter, engine codes in three dialogue lines, and
+   developers' labels (`spell.mes` 80 to 222 and 815 to 918: "MI:", "Tech:", "UNUSED").
+
+Two more notes files say what a reading came to: `overrides/_seen.json` (a line found by its text and
+flagged for a question mark, a number or its length was read and is right).
 
 **The two languages of the Multiverse Edition are paired by logic, not by number** (`build.py` units,
 align). Its Russian dialogue files give a woman's version of a reply a number of its own, right after
@@ -62,12 +67,20 @@ files have in different versions) is paired by number, marked unsure and never c
 **Replies by the player's sex** (`build.py` split_replies; `--no-split` turns it off). Where the Russian
 files have a man's and a woman's wording of a reply and the patch has one reply for both, the build does
 what those files do: the reply becomes the man's (sex field 1) and a copy with the woman's words (sex
-field 0) goes on the next number, the replies after it in that block moved up as needed. No NPC line is
-renumbered (other lines and scripts lead to those); a block with no room before the next NPC line is left
-with the man's wording. 556 replies split in 160 files, 241 not split for want of room.
-`build/report/splits.json` says what was added and renumbered, and `verify.py` checks that the added
-lines are only that. **Not seen in the game**: that the engine takes the added replies is known only from
-the Multiverse Edition's own files doing the same.
+field 0) goes on the next number, the replies after it in that block moved up as needed, as many of a
+block's replies as there is room for before the next NPC line. No NPC line is renumbered (other lines and
+scripts lead to those). 586 replies split in 164 files. The 210 with no room, and a dozen whose Russian
+was for one sex with no twin, are reworded by hand to fit either sex (overrides; no past tense or
+adjective of the speaker). `build/report/splits.json` says what was added and renumbered, and `verify.py`
+checks that the added lines are only that.
+
+**How the engine takes replies** (read in the open rebuild of the game's code, github.com/alexbatalov/
+arcanum-ce `src/game/dialog.c`, and its file layer `tig`): a dialogue's entries are sorted by number
+after loading; an NPC line's replies are the entries after it up to the next NPC line; a reply is offered
+if its sex field is empty or equals the player's sex, its intelligence and test pass, the first five so.
+So an added reply for the other sex is never offered beside its twin and file order does not matter. In
+the file layer the archive or folder added last is searched first, and a folder is searched like an
+archive: loose files under `data` and `modules\Arcanum` are read over the archives.
 
 The unpatched English (`source/vanilla`) was the proof before the Multiverse Edition was at hand and is
 not read by the build now.
@@ -92,6 +105,7 @@ python tools/ame.py        # the Multiverse Edition's two languages and fonts ou
 python tools/racedraft.py  # the Race Mod's greetings from their twins -> build/generated (before build.py)
 python tools/build.py      # -> build/rus (laid out as the skeleton) and build/report/*.json
 python tools/fonts.py      # the Cyrillic fonts -> build/rus/data/art/interface; do they cover the text
+python tools/pictures.py "F:\GOG Games\Arcanum"   # the pictures with words, in Russian, where they fit the game
 python tools/verify.py     # built files against the patch's: same entries, same logic, nothing else moved
 python tools/audit.py      # what is still English, by file (a regex narrows it)
 python tools/deploy.py "F:\GOG Games\Arcanum"   # loose files into the game (--dry-run, --remove)
@@ -102,42 +116,42 @@ python tools/put.py build/work/batch.json        # hand translations into overri
 python tools/prune.py      # after the pairing gets better: drop hand work the edition's own text now covers
 ```
 
-The whole chain: `racedraft.py`, `build.py`, `fonts.py`, `verify.py`, `deploy.py GAME`. `build/report/todo.json`
-lists every line to translate with its English; `review.json` every reused line worth a look, with why.
+The whole chain: `racedraft.py`, `build.py`, `fonts.py`, `pictures.py GAME`, `verify.py`, `deploy.py GAME`.
+`build/report/todo.json` lists every line to translate with its English; `review.json` every reused line
+worth a look, with why (both empty now).
 
 ## Where it stands (2026-12-18)
 
-80,658 texts on the installed game's files, none left to do. 75,434 proved, 3,236 moved, 84 elsewhere, 141
-variant, 162 near; 1,117 written by hand (672 of them the Race Mod's greetings: 548 adapted, 124 written);
-88 read and left, 58 edited; 338 kept in English as the Russian edition keeps them. `verify.py`: 0 problems
-(807 files, 91,727 entries, 556 lines added for the other sex). `fonts.py`: all 33 fonts cover the text.
+80,658 texts on the installed game's files; none to do and none on the review list. 75,368 proved, 3,093
+moved, 84 elsewhere, 126 variant, 162 near; 1,377 written by hand (672 of them the Race Mod's greetings:
+548 adapted, 124 written; 221 replies reworded to fit either sex); 86 read and left, 59 edited; 303 kept
+in English (above). `verify.py`: 0 problems (807 files, 91,727 entries, 586 lines added for the other
+sex). `fonts.py`: all 33 fonts cover the text.
 
-**In the game**: `deploy.py` wrote this build, 840 loose files (9.8 MB: 713 dialogues, 70 and 24 message
-files, 33 fonts), under `F:\GOG Games\Arcanum`; `build/deployed.json` lists them and `deploy.py GAME
---remove` takes exactly those out. The game is the GOG 1.0.7.4 with the patch whole (its `Arcanum.exe` is
-2,048,000 bytes; the stock one 2,011,136: the owner once ran the game's installer over the patch and then
-the patch again) and the high resolution patch at 1280 x 720. **Not seen in the game by anyone yet.**
+**Pictures** (`tools/pictures.py`): the Multiverse Edition's Russian character sheet and six town maps
+(its high resolution set is the patch's `ArcanumZHighResBorders.dat` picture for picture and size for
+size), 28 world map tiles with place names and two ending slides (the game's own are byte for byte that
+edition's English ones).
 
-**On the review list still** (`review.json`, 912): 815 replies marked "sex" (split where there was room, the
-241 without room have the man's wording for both) and some ninety where a question mark or a number
-differs between the English and the Russian found by text; those were not read one by one.
+**In the game**: `deploy.py` wrote this build, 877 loose files (14.5 MB: 713 dialogues, 70 and 24 message
+files, 33 fonts, 7 interface pictures, 28 world map tiles, 2 slides), under `F:\GOG Games\Arcanum`;
+`build/deployed.json` lists them and `deploy.py GAME --remove` takes exactly those out. The game is the
+GOG 1.0.7.4 with the patch whole (its `Arcanum.exe` is 2,048,000 bytes; the stock one 2,011,136: the
+owner once ran the game's installer over the patch and then the patch again) and the high resolution
+patch at 1280 x 720. **Not seen in the game by anyone yet.**
 
 ## Not done, not decided
 
-* **Where loose files go**: `data\dlg`, `data\mes`, `data\art\interface` and `modules\Arcanum\mes` under
-  the game folder. Read off the patch's own high resolution script, which puts a loose `.mes` under
-  `data\sound` and loose maps under `modules\Arcanum\maps` to be read over the archives. Not tried in the game.
-* **Archive order** is taken to be by name, the later over the earlier (the patch names its optional
-  archives `ArcanumX...` and the high resolution one `ArcanumZ...`). Not read in the engine.
-* **Text outside these folders**: the game has `rules`, `oemes`, `semes`, `portrait` and the art folders'
-  `.mes`, and the other modules' archives. The Multiverse Edition keeps `rules` and `oemes` in one
-  `ArcanumA_Rules.dat` for both languages and `semes` and the world map's in its language `patch0`. Not
-  looked at: which of it the player sees.
-* **Pictures with words** (the Russian archive's seven: town maps, the character sheet) and its high
-  resolution language art are made for the Multiverse Edition's interface: not in the build.
-* **The start-up font** in `tig.dat` (`art\morph15font.art`) is the game's own.
-* The build follows the owner's own choice of the patch's optional parts; another choice has other files.
-* The voices, the films and the slides stay English.
+* **Nothing else in the game is text a player reads** (looked through every `.mes` and `.txt` of the
+  installed archives outside `mes` and `dlg`): the art folders' `.mes` are file lists, `rules` numbers
+  and keys (`maplist.mes`, `townmap.mes` name map folders), `oemes` and `semes` the editors' own notes,
+  `sound` file names.
+* **The other modules** (Vormantown and the patch's six small ones) have text of their own in their own
+  archives: not looked at.
+* **The splash pictures** and **the start-up font** in `tig.dat` are the game's own.
+* The build follows the owner's own choice of the patch's optional parts and of the high resolution
+  patch; another choice has other files (run `vanilla.py --installed` and the chain again).
+* The voices and the films stay English: there is no Russian recording in anything at hand.
 
 ## Rules
 
