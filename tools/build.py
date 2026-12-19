@@ -19,6 +19,8 @@ text field gets, in this order of trust:
        _read.json   {file key: [numbers]}: the Russian was read against the new English and stands
        _edits.json  {file key: {number: [[old, new], ...]}}: the Russian with these pieces replaced
                     (so the Russian edition's own text is not copied into this repository)
+       _seen.json   {file key: [numbers]}: a line found by its text and flagged (a question mark, a
+                    number, the length differs) was read and is right: no longer on the review list
      Replies by the player's sex: where the Russian files give a reply one wording for a man and another
      for a woman (Russian verbs and adjectives agree with the speaker) and the patch has one reply for
      both, the build does what those files do: the reply becomes the man's (its sex field 1) and a copy
@@ -88,10 +90,11 @@ def loose(b):
 
 def load_notes():
     out = []
-    for name in ('_read.json', '_edits.json'):
+    for name in ('_read.json', '_edits.json', '_seen.json'):
         p = os.path.join(P.OVERRIDES, name)
         out.append(json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {})
-    return {k: set(v) for k, v in out[0].items()}, {k: {int(n): e for n, e in v.items()} for k, v in out[1].items()}
+    return ({k: set(v) for k, v in out[0].items()}, {k: {int(n): e for n, e in v.items()} for k, v in out[1].items()},
+            {k: set(v) for k, v in out[2].items()})
 
 
 def edited(text, edits, used):
@@ -317,7 +320,7 @@ def main():
     skel = P.files(P.skeleton())
     src = Source()
     total = collections.Counter()
-    read, edits = load_notes()
+    read, edits, seen = load_notes()
     per_file, todo, review, splits = {}, {}, {}, {}
     do_split = '--no-split' not in sys.argv
     for key, path in sorted(skel.items()):
@@ -364,11 +367,14 @@ def main():
                 cls = 'read'
             c[cls] += 1
             why = suspect(e.text, r.text) if cls not in ('proved', 'read', 'edited') else []
-            if not r.sure:
+            if e.num in seen.get(key, ()):
+                why = []
+            elif not r.sure:
                 why.append('paired by number only')
             if dlg and not e.npc and not e.fields[1].strip() and (r.f is not None or r.fields[1].strip()):
                 c['reply for one sex in the russian'] += 1
-                why.append('sex')
+                if e.num not in seen.get(key, ()):
+                    why.append('sex')
             if cls == 'changed':
                 c['changed words'] += words
                 pair = src.files[mk][e.num]
@@ -390,6 +396,14 @@ def main():
             c['replies split by sex'] += len(done['twins']); c['replies not split: no room'] += len(skipped)
             if done['twins']:
                 splits[key] = done
+                back = {v: k for k, v in done['renumber'].items()}
+                his = {back.get(n, n) for n in done['twins'].values()}
+                for row in review.get(key, []):  # a split reply is no longer one to look at for its sex
+                    if row['n'] in his and 'sex' in row['why']:
+                        row['why'].remove('sex')
+                review[key] = [row for row in review.get(key, []) if row['why'] or row['class'] == 'changed']
+                if not review[key]:
+                    del review[key]
         out = os.path.join(P.OUT, *key.split('/')[:-1], os.path.basename(path))
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, 'wb') as f:

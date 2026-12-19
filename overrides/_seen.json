@@ -1,0 +1,222 @@
+{
+"data/dlg/01033theodoreminequest.dlg": [
+11,
+270
+],
+"data/dlg/01035riddler2.dlg": [
+47
+],
+"data/dlg/01036riddler3.dlg": [
+51
+],
+"data/dlg/01046magnus_shale_fist.dlg": [
+801,
+802,
+803,
+804,
+805
+],
+"data/dlg/01082qintarra_guards.dlg": [
+31
+],
+"data/dlg/01108nasrudin.dlg": [
+378
+],
+"data/dlg/01116arronax.dlg": [
+655,
+880
+],
+"data/dlg/01270murgo.dlg": [
+23
+],
+"data/dlg/01348norian.dlg": [
+23
+],
+"data/dlg/01350jones_the_collector.dlg": [
+79
+],
+"data/dlg/01374ellumyn.dlg": [
+82
+],
+"data/dlg/01394winde.dlg": [
+78
+],
+"data/dlg/01395shrouded_hills_beggar.dlg": [
+5
+],
+"data/dlg/01408tarant_villager.dlg": [
+340
+],
+"data/dlg/01644sogg_mead_mug.dlg": [
+25,
+32
+],
+"data/dlg/01714molochean_agent_at_crash site.dlg": [
+21,
+32
+],
+"data/dlg/01718theo_brightstart.dlg": [
+151
+],
+"data/dlg/01750ticket_agent_ashbury.dlg": [
+48
+],
+"data/dlg/01751ticket_agent_tarant.dlg": [
+48
+],
+"data/dlg/01760thomgrak.dlg": [
+32,
+37
+],
+"data/dlg/01793jared.dlg": [
+5
+],
+"data/dlg/01863joachim_evil_pc.dlg": [
+22
+],
+"data/dlg/01895ryan_sanders.dlg": [
+9,
+144,
+200
+],
+"data/dlg/01909herzod_munk.dlg": [
+14
+],
+"data/dlg/01916jasonguy.dlg": [
+16
+],
+"data/dlg/01925pub_thug.dlg": [
+117,
+119
+],
+"data/dlg/01940david_witt.dlg": [
+160
+],
+"data/dlg/01941cynthia_witt.dlg": [
+15,
+34
+],
+"data/dlg/01970mm_conveyance.dlg": [
+106
+],
+"data/dlg/01971mm_divination.dlg": [
+75,
+101,
+106
+],
+"data/dlg/01972mm_air.dlg": [
+75,
+106
+],
+"data/dlg/01973mm_earth.dlg": [
+75
+],
+"data/dlg/01974mm_fire.dlg": [
+39,
+41,
+51,
+69,
+75,
+92
+],
+"data/dlg/01976mm_force.dlg": [
+65,
+75
+],
+"data/dlg/01977mm_mental.dlg": [
+65
+],
+"data/dlg/01978mm_meta.dlg": [
+65
+],
+"data/dlg/01979mm_morph.dlg": [
+16,
+17
+],
+"data/dlg/01980mm_nature.dlg": [
+41,
+69,
+75,
+108
+],
+"data/dlg/01981mm_necro_black.dlg": [
+41,
+75
+],
+"data/dlg/01982mm_necro_white.dlg": [
+75
+],
+"data/dlg/01983mm_phantasm.dlg": [
+65,
+75,
+89,
+124
+],
+"data/dlg/01984mm_summoning.dlg": [
+75
+],
+"data/dlg/01985mm_temporal.dlg": [
+60,
+75
+],
+"data/dlg/02233ticket_agent_blackroot.dlg": [
+48
+],
+"data/dlg/02275tollo_resurrect.dlg": [
+8
+],
+"data/dlg/02636percivaltoone.dlg": [
+42
+],
+"data/dlg/02789brehgo.dlg": [
+28,
+143,
+191,
+210,
+211,
+221
+],
+"data/dlg/02886jayna_stiles.dlg": [
+177
+],
+"data/dlg/02898tarant_guards_evil.dlg": [
+44
+],
+"data/dlg/02957arvid_millstone.dlg": [
+42
+],
+"data/mes/gameback.mes": [
+1007
+],
+"data/mes/gd_rce_f2f.mes": [
+5456
+],
+"data/mes/gd_rce_f2m.mes": [
+5456
+],
+"data/mes/gd_rce_m2f.mes": [
+5456
+],
+"data/mes/gd_rce_m2m.mes": [
+5456
+],
+"modules/mes/gamebook.mes": [
+1050,
+1189
+],
+"data/dlg/01056cedricappleby.dlg": [
+456
+],
+"data/dlg/01397whysper.dlg": [
+19,
+20
+],
+"data/dlg/01762madam.dlg": [
+52,
+53,
+54
+],
+"data/dlg/01966rose_inn_keeper.dlg": [
+2
+]
+}
